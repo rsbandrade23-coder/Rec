@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<title>Voz — Gravador de Áudio</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#141f31;--panel2:#1a2940;--text:#edf4ff;--muted:#9aabc2;--accent:#65d6c4;--red:#ff667a;--line:#293950}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% -20%,#203a50 0,var(--bg) 48%);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--text);min-height:100vh;padding:20px}
+main{max-width:760px;margin:auto}.top{display:flex;align-items:center;justify-content:space-between;margin:8px 0 24px}.brand{display:flex;gap:12px;align-items:center}.logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#65d6c4,#3b9dba);display:grid;place-items:center;color:#071722;font-size:23px}.brand h1{font-size:21px;margin:0}.brand p{margin:2px 0 0;color:var(--muted);font-size:12px}.pill{border:1px solid var(--line);border-radius:30px;padding:7px 11px;color:var(--muted);font-size:12px}
+.card{background:linear-gradient(160deg,rgba(26,41,64,.97),rgba(17,29,46,.97));border:1px solid var(--line);border-radius:22px;padding:22px;margin-bottom:16px;box-shadow:0 14px 40px #0002}
+h2{font-size:16px;margin:0 0 18px}.rec{text-align:center;padding:28px 18px}.status{color:var(--muted);font-size:13px;margin-bottom:18px}.timer{font-variant-numeric:tabular-nums;font-size:clamp(42px,12vw,64px);font-weight:650;letter-spacing:2px;margin:4px 0 22px}.meter{height:7px;background:#26364c;border-radius:9px;overflow:hidden;margin:0 auto 24px;max-width:420px}.meter span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),#8be8a6);transition:width .15s}
+.actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}.btn{border:0;border-radius:14px;padding:13px 19px;font:600 14px system-ui;cursor:pointer;min-height:48px}.btn:disabled{opacity:.4;cursor:not-allowed}.primary{background:var(--accent);color:#08201e}.danger{background:var(--red);color:#260810}.secondary{background:#263951;color:var(--text);border:1px solid #3b506b}.record-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--red);margin-right:7px}.recording .record-dot{animation:pulse 1s infinite}@keyframes pulse{50%{opacity:.25}}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:flex;flex-direction:column;gap:7px}.field.full{grid-column:1/-1}label{font-size:12px;color:var(--muted)}input{width:100%;min-height:46px;border-radius:12px;border:1px solid var(--line);background:#0e1929;color:var(--text);padding:10px 12px;font:inherit;color-scheme:dark}
+.hint{font-size:12px;color:var(--muted);line-height:1.5;margin:13px 0 0}.schedule-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:15px}.schedule-list,.recordings{display:flex;flex-direction:column;gap:10px}.empty{color:var(--muted);font-size:13px;text-align:center;padding:16px;border:1px dashed #34465d;border-radius:14px}.item{background:#0e1929;border:1px solid var(--line);padding:13px;border-radius:14px;display:flex;justify-content:space-between;gap:12px;align-items:center}.item strong{font-size:14px;display:block}.item small{color:var(--muted);font-size:12px}.item-actions{display:flex;gap:7px;flex-wrap:wrap}.mini{font-size:12px;padding:8px 10px;min-height:36px;border-radius:10px}.tag{font-size:10px;border-radius:20px;padding:4px 8px;background:#243b50;color:var(--accent);display:inline-block;margin-top:5px}audio{width:100%;height:36px;margin-top:9px}
+footer{text-align:center;color:#71839c;font-size:11px;padding:8px 0 22px}
+@media(max-width:520px){body{padding:14px}.card{padding:17px;border-radius:18px}.top{margin:5px 0 18px}.pill{display:none}.grid{grid-template-columns:1fr}.field.full{grid-column:auto}.item{align-items:flex-start;flex-direction:column}.item-actions{width:100%}.item-actions .btn{flex:1}.rec{padding:24px 10px}}
+</style>
+</head>
+<body>
+<main>
+<header class="top">
+ <div class="brand"><div class="logo">♫</div><div><h1>Voz</h1><p>Seu gravador pessoal</p></div></div>
+ <div class="pill">Áudio no seu dispositivo</div>
+</header>
+
+<section class="card rec" id="recCard">
+ <div class="status" id="status"><span class="record-dot"></span>Pronto para gravar</div>
+ <div class="timer" id="timer">00:00:00</div>
+ <div class="meter"><span id="meterBar"></span></div>
+ <div class="actions">
+  <button class="btn primary" id="startBtn">● Iniciar gravação</button>
+  <button class="btn danger" id="stopBtn" disabled>■ Parar</button>
+  <button class="btn secondary" id="pauseBtn" disabled>Ⅱ Pausar</button>
+ </div>
+ <p class="hint" id="micHint">Ao iniciar, permita o acesso ao microfone quando o navegador solicitar.</p>
+</section>
+
+<section class="card">
+ <h2>◷ Agendar gravação</h2>
+ <div class="grid">
+  <div class="field full"><label for="scheduleName">Nome da gravação</label><input id="scheduleName" maxlength="60" placeholder="Ex.: Reunião, aula, lembrete"></div>
+  <div class="field"><label for="scheduleDate">Data</label><input type="date" id="scheduleDate"></div>
+  <div class="field"><label for="scheduleTime">Horário de início</label><input type="time" id="scheduleTime"></div>
+ </div>
+ <div class="schedule-actions">
+  <button class="btn primary" id="scheduleBtn">＋ Salvar agendamento</button>
+  <span class="hint" style="margin:0">A gravação começa automaticamente no horário escolhido.</span>
+ </div>
+ <p class="hint">Mantenha esta página aberta, com o dispositivo ligado e o microfone permitido. O navegador pode suspender a página em segundo plano; não é um gravador em segundo plano garantido.</p>
+</section>
+
+<section class="card">
+ <h2>◷ Próximos agendamentos</h2>
+ <div class="schedule-list" id="scheduleList"><div class="empty">Nenhum agendamento por enquanto.</div></div>
+</section>
+
+<section class="card">
+ <h2>▤ Minhas gravações</h2>
+ <div class="recordings" id="recordings"><div class="empty">Suas gravações aparecerão aqui.</div></div>
+</section>
+<footer>As gravações são processadas localmente nesta página. Baixe os arquivos para guardá-los.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let recorder=null,stream=null,chunks=[],startedAt=0,elapsedBefore=0,tick=null,levelTimer=null,recordings=[],schedules=[],currentName='Gravação',paused=false;
+const pad=n=>String(n).padStart(2,'0');
+function fmt(ms){let s=Math.floor(ms/1000);return `${pad(Math.floor(s/3600))}:${pad(Math.floor(s%3600/60))}:${pad(s%60)}`}
+function setStatus(t,active=false){$('status').innerHTML=(active?'<span class="record-dot"></span>':'')+t;$('recCard').classList.toggle('recording',active)}
+function elapsed(){return elapsedBefore+(paused?0:Date.now()-startedAt)}
+function updateTimer(){$('timer').textContent=fmt(elapsed())}
+function setMeter(){ $('meterBar').style.width=(Math.random()*35+12)+'%'; }
+async function startRecording(name='Gravação'){
+ if(recorder && recorder.state!=='inactive') return;
+ if(!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder){alert('Este navegador não oferece gravação de áudio. Tente abrir no Chrome ou Safari atualizado usando HTTPS.');return}
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  chunks=[];currentName=name||'Gravação';
+  const types=['audio/webm;codecs=opus','audio/webm','audio/mp4'];
+  const mime=types.find(t=>MediaRecorder.isTypeSupported(t));
+  recorder=new MediaRecorder(stream,mime?{mimeType:mime}:{});
+  recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  recorder.onstop=saveRecording;
+  recorder.start(500);startedAt=Date.now();elapsedBefore=0;paused=false;
+  tick=setInterval(updateTimer,250);levelTimer=setInterval(setMeter,180);
+  $('startBtn').disabled=true;$('stopBtn').disabled=false;$('pauseBtn').disabled=false;$('pauseBtn').textContent='Ⅱ Pausar';
+  setStatus('Gravando agora',true);$('micHint').textContent='Gravação em andamento. Toque em Parar para finalizar.';
+ }catch(e){alert('Não foi possível acessar o microfone. Verifique a permissão do navegador e tente novamente.');setStatus('Pronto para gravar')}
+}
+function stopRecording(){if(recorder && recorder.state!=='inactive')recorder.stop()}
+function saveRecording(){
+ clearInterval(tick);clearInterval(levelTimer);$('meterBar').style.width='0%';
+ const blob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});
+ if(blob.size){
+  const ext=blob.type.includes('mp4')?'m4a':'webm';
+  const url=URL.createObjectURL(blob);
+  recordings.unshift({id:Date.now(),name:currentName,date:new Date(),duration:elapsed(),blob,url,ext});
+  renderRecordings();
+ }
+ if(stream)stream.getTracks().forEach(t=>t.stop());
+ recorder=null;stream=null;paused=false;elapsedBefore=0;updateTimer();
+ $('startBtn').disabled=false;$('stopBtn').disabled=true;$('pauseBtn').disabled=true;
+ setStatus('Gravação concluída');$('micHint').textContent='Áudio pronto. Você pode reproduzir ou baixar abaixo.';
+}
+$('startBtn').onclick=()=>startRecording($('scheduleName').value.trim()||'Gravação manual');
+$('stopBtn').onclick=stopRecording;
+$('pauseBtn').onclick=()=>{
+ if(!recorder)return;
+ if(!paused){if(recorder.state==='recording'){recorder.pause();elapsedBefore+=Date.now()-startedAt;paused=true;$('pauseBtn').textContent='▶ Continuar';setStatus('Gravação pausada')}}
+ else{recorder.resume();startedAt=Date.now();paused=false;$('pauseBtn').textContent='Ⅱ Pausar';setStatus('Gravando agora',true)}
+ updateTimer();
+};
+function renderRecordings(){
+ const root=$('recordings');root.innerHTML='';
+ if(!recordings.length){root.innerHTML='<div class="empty">Suas gravações aparecerão aqui.</div>';return}
+ recordings.forEach(r=>{
+  const el=document.createElement('div');el.className='item';
+  const left=document.createElement('div');left.style.flex='1';left.innerHTML=`<strong></strong><small></small>`;
+  left.querySelector('strong').textContent=r.name;
+  left.querySelector('small').textContent=`${r.date.toLocaleString('pt-BR')} · ${fmt(r.duration)}`;
+  const right=document.createElement('div');right.style.flex='1';right.style.minWidth='0';
+  const audio=document.createElement('audio');audio.controls=true;audio.src=r.url;
+  const actions=document.createElement('div');actions.className='item-actions';
+  const dl=document.createElement('a');dl.href=r.url;dl.download=`${safeName(r.name)}.${r.ext}`;dl.className='btn secondary mini';dl.textContent='↓ Baixar';dl.style.textDecoration='none';dl.style.color='inherit';
+  const del=document.createElement('button');del.className='btn danger mini';del.textContent='Excluir';del.onclick=()=>{URL.revokeObjectURL(r.url);recordings=recordings.filter(x=>x.id!==r.id);renderRecordings()};
+  actions.append(dl,del);right.append(audio,actions);el.append(left,right);root.append(el);
+ });
+}
+function safeName(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9-_]/gi,'_').slice(0,50)||'gravacao'}
+function renderSchedules(){
+ const root=$('scheduleList');root.innerHTML='';
+ if(!schedules.length){root.innerHTML='<div class="empty">Nenhum agendamento por enquanto.</div>';return}
+ schedules.sort((a,b)=>a.when-b.when).forEach(s=>{
+  const el=document.createElement('div');el.className='item';
+  const info=document.createElement('div');info.innerHTML='<strong></strong><small></small><br><span class="tag">Agendado</span>';
+  info.querySelector('strong').textContent=s.name;
+  info.querySelector('small').textContent=s.when.toLocaleString('pt-BR');
+  const cancel=document.createElement('button');cancel.className='btn secondary mini';cancel.textContent='Cancelar';cancel.onclick=()=>{schedules=schedules.filter(x=>x.id!==s.id);renderSchedules()};
+  el.append(info,cancel);root.append(el);
+ });
+}
+$('scheduleBtn').onclick=()=>{
+ const d=$('scheduleDate').value,t=$('scheduleTime').value,name=$('scheduleName').value.trim()||'Gravação agendada';
+ if(!d||!t){alert('Escolha a data e o horário.');return}
+ const when=new Date(`${d}T${t}:00`);
+ if(Number.isNaN(when.getTime())||when<=new Date()){alert('Escolha um horário futuro.');return}
+ schedules.push({id:Date.now(),name,when,started:false});renderSchedules();
+ $('scheduleName').value='';
+};
+function checkSchedules(){
+ const now=new Date();
+ schedules.slice().forEach(s=>{
+  if(!s.started&&s.when<=now){
+   s.started=true;schedules=schedules.filter(x=>x.id!==s.id);renderSchedules();
+   if(!recorder || recorder.state==='inactive')startRecording(s.name);
+   else alert(`O horário de "${s.name}" chegou, mas já existe uma gravação em andamento. Este agendamento foi ignorado.`);
+  }
+ });
+}
+setInterval(checkSchedules,1000);
+const today=new Date();$('scheduleDate').min=`${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
+$('scheduleDate').value=$('scheduleDate').min;
+window.addEventListener('beforeunload',e=>{if(recorder&&recorder.state!=='inactive'){e.preventDefault();e.returnValue=''}});
+</script>
+</body>
+</html>
